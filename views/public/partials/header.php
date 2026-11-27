@@ -17,7 +17,7 @@ $navList = static function (array $items, string $path): string {
 <header class="masthead">
     <div class="wrap masthead__row">
         <a class="brand" href="/">
-            <span class="brand__mark" aria-hidden="true"><?= e($site['short_name']) ?></span>
+            <img class="brand__mark" src="/assets/brand/emblem.png" alt="" width="79" height="48">
             <span class="brand__name"><?= e($site['name']) ?></span>
         </a>
 

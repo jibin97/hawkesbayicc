@@ -26,6 +26,9 @@ $fullTitle = $title !== null
         <meta name="description" content="<?= e($description) ?>">
     <?php endif; ?>
     <meta name="theme-color" content="#111114">
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="icon" href="/assets/brand/icon-192.png" type="image/png" sizes="192x192">
+    <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
     <?php if (!$is404): ?>
         <link rel="canonical" href="<?= e(Seo::canonical($path)) ?>">
         <meta property="og:type" content="website">

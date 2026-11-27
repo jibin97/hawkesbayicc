@@ -189,20 +189,9 @@ main { flex: 1; }
 
 .brand { display: flex; align-items: center; gap: var(--space-3); color: var(--color-text); text-decoration: none; margin-inline-end: auto; min-height: var(--touch-target); }
 .brand:hover { color: var(--color-text); }
-.brand__mark {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: 1.5px solid var(--color-ornament);
-    border-radius: var(--radius-full);
-    color: var(--color-secondary);
-    font-family: var(--font-body);
-    font-size: 0.625rem;
-    font-weight: var(--weight-bold);
-    letter-spacing: 0.04em;
-    flex-shrink: 0;
-}
+.brand__mark { width: auto; height: 40px; flex-shrink: 0; }
+@media (min-width: 30em) { .brand__mark { height: 48px; } }
+.nav-mobile__label { white-space: nowrap; }
 .brand__name {
     font-family: var(--font-heading);
     font-size: var(--text-lg);
@@ -320,7 +309,8 @@ body.public { padding-bottom: calc(var(--mobile-bar-height) + env(safe-area-inse
 .site-footer { background: var(--color-surface); border-top: 2px solid var(--color-ornament); padding-block: var(--space-12) var(--space-6); font-size: var(--small-size); }
 .site-footer__grid { display: grid; gap: var(--space-10); grid-template-columns: 1fr; }
 @media (min-width: 48em) { .site-footer__grid { grid-template-columns: 2fr 1fr 1.5fr; } }
-.site-footer__brand { font-size: var(--text-2xl); margin-block-end: var(--space-3); }
+.site-footer__brand { margin-block-end: var(--space-4); }
+.site-footer__brand img { display: block; width: 100%; max-width: 260px; height: auto; }
 .site-footer__tagline { font-family: var(--font-heading); font-size: var(--text-xl); font-style: italic; color: var(--color-secondary); max-width: 36ch; }
 .site-footer__heading { font-family: var(--font-body); font-size: var(--eyebrow-size); font-weight: var(--eyebrow-weight); letter-spacing: var(--tracking-wide); text-transform: uppercase; color: var(--color-text-muted); margin-block-end: var(--space-3); }
 .site-footer__nav ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -5,7 +5,10 @@ $contact = $site['contact'];
 <footer class="site-footer">
     <div class="wrap site-footer__grid">
         <section class="site-footer__about" aria-labelledby="footer-about">
-            <h2 id="footer-about" class="site-footer__brand"><?= e($site['name']) ?></h2>
+            <h2 id="footer-about" class="site-footer__brand">
+                <img src="/assets/brand/logo.png" width="640" height="513" loading="lazy" decoding="async"
+                     alt="<?= e($site['name']) ?>: Te Pokapū Ahurea mai i Inia ki Aotearoa">
+            </h2>
             <p class="site-footer__tagline"><?= e($site['tagline']) ?></p>
             <p class="text-muted">
                 Serving <?= e(implode(', ', array_slice($contact['service_areas'], 0, -1))) ?>

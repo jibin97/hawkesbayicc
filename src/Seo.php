@@ -10,7 +10,7 @@ namespace App;
  */
 final class Seo
 {
-    /** Share image (1200×630 JPEG in /assets/img/og/) for each page; others use the default. */
+    /** Share image (1200×630 JPEG in /assets/img/og/) for each page; others (home, contact) use the logo card. */
     private const OG_IMAGES = [
         '/academy'     => 'academy',
         '/productions' => 'productions',
@@ -56,6 +56,7 @@ final class Seo
             ],
             'areaServed' => array_map(static fn (string $town): array => ['@type' => 'City', 'name' => $town], $site['contact']['service_areas']),
             'sameAs'     => array_column($site['social'], 'url'),
+            'logo'       => abs_url('/assets/brand/icon-192.png'),
             'image'      => self::ogImage('/'),
         ];
 

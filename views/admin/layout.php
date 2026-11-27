@@ -15,6 +15,7 @@ $user ??= null;
     <meta name="robots" content="noindex, nofollow">
     <title><?= e($title) ?> · Admin · <?= e(site_name()) ?></title>
     <meta name="theme-color" content="#0A0809">
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
     <link rel="stylesheet" href="/assets/css/theme.css">
     <link rel="stylesheet" href="/assets/css/site.css">
     <script src="/assets/js/admin.js" defer></script>

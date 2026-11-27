@@ -58,6 +58,11 @@ final class ContactRepository
             ->execute(['id' => $id, 'e' => mb_substr($error, 0, 255)]);
     }
 
+    public static function recordAck(int $id): void
+    {
+        Connection::fromEnv()->prepare('UPDATE contact_requests SET ack_sent_at = NOW() WHERE id = :id')->execute(['id' => $id]);
+    }
+
     /**
      * List view. $status: null = inbox (everything except archived), 'all' = everything, or one status.
      * $search matches name, email, phone or message.

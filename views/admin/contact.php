@@ -78,6 +78,8 @@ $statusForm = static function (string $status, string $label, bool $primary = fa
         <?php else: ?>
             not sent<?= $r['alert_error'] !== null ? ' (' . e($r['alert_error']) . ')' : '' ?>.
         <?php endif; ?>
-        Acknowledgement to the sender: <?= $r['ack_sent_at'] !== null ? 'sent ' . e($when($r['ack_sent_at'])) : 'not set up yet' ?>.
+        Acknowledgement to the sender:
+        <?= $r['ack_sent_at'] !== null ? 'sent ' . e($when($r['ack_sent_at']))
+            : (\App\Config\Env::bool('CONTACT_ACK_ENABLED', false) ? 'not sent' : 'turned off (CONTACT_ACK_ENABLED)') ?>.
     </p>
 </section>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Forms;
 
 use App\Config\Env;
+use App\Content;
 use App\Contact\ContactRepository;
 use App\Inquiries\InquiryRepository;
 use App\Mail\SmtpMailer;
@@ -101,7 +102,12 @@ final class FormHandler
 
         // ---- Email alert (failure is logged and recorded, never shown to the visitor) ----
         $state['status'] = 'sent';
-        $state['after']  = static fn () => self::notify($id, $form, $schema, $fields, $values);
+        $state['after']  = static function () use ($id, $form, $schema, $fields, $values): void {
+            self::notify($id, $form, $schema, $fields, $values);
+            if ($form === 'contact') {
+                self::acknowledge($id, $values);
+            }
+        };
 
         return $state;
     }
@@ -116,6 +122,15 @@ final class FormHandler
         $record = static function (?string $error) use ($id, $form): void {
             $form === 'contact' ? ContactRepository::recordAlert($id, $error) : InquiryRepository::recordEmail($id, $error);
         };
+        // Contact form: the alert to the centre can be switched off in .env.
+        if ($form === 'contact' && !Env::bool('CONTACT_NOTIFY_ENABLED', true)) {
+            try {
+                $record('Turned off (CONTACT_NOTIFY_ENABLED=false).');
+            } catch (Throwable) {
+            }
+            return;
+        }
+
         try {
             $mailer = SmtpMailer::fromEnv();
             if ($mailer === null) {
@@ -123,7 +138,9 @@ final class FormHandler
                 return;
             }
 
-            $recipients = array_map('trim', explode(',', (string) Env::get('MAIL_NOTIFY_TO', '')));
+            // Contact alerts go to CONTACT_NOTIFY_TO when set, otherwise to MAIL_NOTIFY_TO like the other forms.
+            $to = $form === 'contact' ? trim((string) Env::get('CONTACT_NOTIFY_TO', '')) : '';
+            $recipients = array_map('trim', explode(',', $to !== '' ? $to : (string) Env::get('MAIL_NOTIFY_TO', '')));
             $subject    = '[HBICC website] ' . ($schema['subject'])($values);
 
             $lines = ['New ' . $form . ' submission from the website.', ''];
@@ -153,6 +170,47 @@ final class FormHandler
             } catch (Throwable) {
                 // Already logged; the inquiry itself is saved.
             }
+        }
+    }
+
+    /**
+     * Acknowledgement email to the person who used the contact form (CONTACT_ACK_ENABLED=true in .env).
+     * It deliberately doesn't repeat their message: anyone can type any address into the form, so the email
+     * must never carry text an outsider chose. Failures are logged; the message itself is already saved.
+     *
+     * @param array<string, mixed> $values
+     */
+    public static function acknowledge(int $id, array $values): void
+    {
+        if (!Env::bool('CONTACT_ACK_ENABLED', false)) {
+            return;
+        }
+        try {
+            $mailer = SmtpMailer::fromEnv();
+            if ($mailer === null) {
+                return;   // mail not configured; the admin page shows the ack as not sent
+            }
+            $site  = Content::get('site');
+            $first = trim((string) preg_replace('/[^\p{L}\p{M}\' .-]/u', '', explode(' ', trim((string) $values['name']))[0]));
+            $lines = [
+                'Kia ora' . ($first !== '' ? ' ' . mb_substr($first, 0, 40) : '') . ',',
+                '',
+                'Thank you for contacting the ' . $site['name'] . '. We have received your message about "'
+                    . $values['topic'] . '" and will get back to you as soon as we can.',
+                '',
+                'If it is urgent, please call us on ' . $site['contact']['phone_display'] . '.',
+                '',
+                'Ngā mihi,',
+                $site['name'],
+                rtrim((string) Env::get('APP_URL', $site['url']), '/'),
+                '',
+                'You are receiving this because this email address was entered in the contact form on our website.',
+                'If that was not you, you can ignore this email.',
+            ];
+            $mailer->send([(string) $values['email']], 'We received your message: ' . $site['name'], implode("\n", $lines), $site['contact']['email']);
+            ContactRepository::recordAck($id);
+        } catch (Throwable $e) {
+            error_log("Contact #{$id}: acknowledgement email failed: " . $e->getMessage());
         }
     }
 }

@@ -37,6 +37,11 @@ The website forms also need these keys in `.env` (add any that `.env.example` do
 | `MAIL_FROM_ADDRESS` | if mail on | Sender address, e.g. `website@hawkesbayicc.nz` (must be allowed by your SMTP provider) |
 | `MAIL_FROM_NAME` | no | Sender name, e.g. `HBICC Website` |
 | `MAIL_NOTIFY_TO` | if mail on | Who receives alerts; comma-separated, e.g. `info@hawkesbayicc.nz` |
+| `CONTACT_NOTIFY_ENABLED` | no | `true` (default) / `false`: email the centre about each new contact request |
+| `CONTACT_NOTIFY_TO` | no | Who gets contact request alerts (comma-separated). Empty = `MAIL_NOTIFY_TO` |
+| `CONTACT_ACK_ENABLED` | no | `true` / `false` (default): send a "we received your message" email to the sender. It never repeats what they typed, so the form can't be used to send someone else spam |
+
+The contact emails need the `MAIL_*` settings; with mail off, messages are still saved and shown in the admin.
 
 The web server's PHP user must be able to create `storage/` in the project root (outside `public/`, not in git) unless
 `APP_KEY` is set. **Changing or deleting the key** only means forms that were open in a browser must be re-sent.

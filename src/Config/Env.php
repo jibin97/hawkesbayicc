@@ -65,6 +65,23 @@ final class Env
         return self::$values[$key] ?? $default;
     }
 
+    /**
+     * On/off flag: true for 1/true/yes/on, false for 0/false/no/off (any case).
+     * Missing, empty or unrecognised values give $default.
+     */
+    public static function bool(string $key, bool $default = false): bool
+    {
+        $value = strtolower(trim((string) self::get($key, '')));
+        if (in_array($value, ['1', 'true', 'yes', 'on'], true)) {
+            return true;
+        }
+        if (in_array($value, ['0', 'false', 'no', 'off'], true)) {
+            return false;
+        }
+
+        return $default;
+    }
+
     /** @throws RuntimeException when the key is missing or empty */
     public static function require(string $key): string
     {

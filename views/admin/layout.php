@@ -16,9 +16,9 @@ $user ??= null;
     <title><?= e($title) ?> · Admin · <?= e(site_name()) ?></title>
     <meta name="theme-color" content="#0A0809">
     <link rel="icon" href="/favicon.ico" sizes="32x32">
-    <link rel="stylesheet" href="/assets/css/theme.css">
-    <link rel="stylesheet" href="/assets/css/site.css">
-    <script src="/assets/js/admin.js" defer></script>
+    <link rel="stylesheet" href="<?= e(asset('/assets/css/theme.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('/assets/css/site.css')) ?>">
+    <script src="<?= e(asset('/assets/js/admin.js')) ?>" defer></script>
 </head>
 <body class="admin">
     <a class="skip-link" href="#main">Skip to content</a>

@@ -50,9 +50,9 @@ $fullTitle = $title !== null
     <script>document.documentElement.classList.replace('no-js', 'js');</script>
     <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/cormorant-garamond-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/assets/css/theme.css">
-    <link rel="stylesheet" href="/assets/css/site.css">
-    <script src="/assets/js/site.js" defer></script>
+    <link rel="stylesheet" href="<?= e(asset('/assets/css/theme.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('/assets/css/site.css')) ?>">
+    <script src="<?= e(asset('/assets/js/site.js')) ?>" defer></script>
 </head>
 <body class="public">
     <a class="skip-link" href="#main">Skip to content</a>
@@ -64,6 +64,6 @@ $fullTitle = $title !== null
     </main>
 
     <?= View::partial('public/partials/footer', ['site' => $site]) ?>
-    <?= View::partial('public/partials/mobile-bar', ['site' => $site]) ?>
+    <?= View::partial('public/partials/mobile-bar', ['site' => $site, 'path' => $path]) ?>
 </body>
 </html>

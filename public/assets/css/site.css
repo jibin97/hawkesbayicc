@@ -199,6 +199,8 @@ main { flex: 1; }
     line-height: var(--leading-tight);
     max-width: 15ch;
 }
+/* One line wherever there is room: tablets (no desktop nav yet) and wide desktops. */
+@media (min-width: 40em) and (max-width: 63.99em) { .brand__name { max-width: none; } }
 @media (min-width: 80em) { .brand__name { max-width: none; } }
 
 .nav-desktop { display: none; }
@@ -250,11 +252,17 @@ main { flex: 1; }
     padding: var(--space-4) var(--gutter) var(--space-8);
     background: var(--color-bg);
     border-bottom: var(--border-width) solid var(--color-border);
-    box-shadow: var(--shadow-md);
+    /* Dim the page below the open menu; clipped so the header row above stays bright. */
+    box-shadow: 0 0 0 100vmax rgb(5 4 5 / 0.6);
+    clip-path: inset(0 0 -100vmax 0);
 }
 .nav-mobile__panel ul { margin-block-end: var(--space-6); }
 .nav-mobile__panel ul a { font-family: var(--font-heading); font-size: var(--text-2xl); font-weight: var(--weight-semibold); padding-inline: 0; border-bottom: var(--border-width) solid var(--color-border); border-radius: 0; }
-.nav-mobile__panel ul a[aria-current="page"] { color: var(--color-secondary); }
+.nav-mobile__panel ul a { position: relative; transition: padding 150ms ease, color 150ms ease; }
+.nav-mobile__panel ul a:hover { color: var(--color-secondary); }
+/* Current page: gold text plus a gold bar, matching the desktop underline. */
+.nav-mobile__panel ul a[aria-current="page"] { color: var(--color-secondary); padding-inline-start: var(--space-4); }
+.nav-mobile__panel ul a[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--color-ornament); }
 .nav-mobile__call { display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--touch-target); margin-top: var(--space-3); color: var(--color-text); font-weight: var(--weight-semibold); text-decoration: none; }
 
 @media (min-width: 48em) {
@@ -293,9 +301,15 @@ main { flex: 1; }
     font-weight: var(--weight-semibold);
     text-decoration: none;
 }
+.mobile-bar__item { position: relative; }
 .mobile-bar__item:hover { color: var(--color-secondary); }
+/* Current page: a bar along the top edge (like a native tab bar) plus gold label. */
+.mobile-bar__item[aria-current="page"] { color: var(--color-secondary); }
+.mobile-bar__item[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 22%; right: 22%; height: 3px; border-radius: 0 0 3px 3px; background: var(--color-ornament); }
 .mobile-bar__item--primary { background: var(--color-primary-fill); color: var(--color-on-primary); }
 .mobile-bar__item--primary:hover { background: var(--color-primary-fill-hover); color: var(--color-on-primary); }
+.mobile-bar__item--primary[aria-current="page"] { color: var(--color-on-primary); background: var(--color-primary-fill-hover); }
+.mobile-bar__item--primary[aria-current="page"]::before { background: var(--color-on-primary); }
 body.public { padding-bottom: calc(var(--mobile-bar-height) + env(safe-area-inset-bottom)); }
 
 @media (min-width: 48em) {
@@ -791,8 +805,9 @@ body.admin main.wrap { flex: 1; padding-block: var(--space-10); }
 .login h1 { font-size: var(--h2-size); }
 .login button { width: 100%; margin-top: var(--space-5); }
 
-.admin-nav { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-inline-end: auto; }
-.admin-nav a { display: inline-flex; align-items: center; min-height: var(--touch-target); padding-inline: var(--space-3); color: var(--color-text); font-size: var(--text-sm); font-weight: var(--weight-medium); text-decoration: none; }
+/* Links have no side padding (spacing comes from the gap), so on phones they line up with the title above. */
+.admin-nav { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); margin-inline-end: auto; }
+.admin-nav a { display: inline-flex; align-items: center; min-height: var(--touch-target); padding-inline: 0; color: var(--color-text); font-size: var(--text-sm); font-weight: var(--weight-medium); text-decoration: none; }
 .admin-nav a[aria-current="page"] { color: var(--color-secondary); box-shadow: inset 0 -2px 0 var(--color-ornament); }
 .site-header .header-row { flex-wrap: wrap; }
 .admin-subhead { font-size: var(--h3-size); margin-block: var(--space-8) var(--space-4); }

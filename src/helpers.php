@@ -160,3 +160,14 @@ function abs_url(string $path): string
 {
     return rtrim((string) \App\Content::get('site')['url'], '/') . $path;
 }
+
+/**
+ * URL of a file in public/ with a version stamp (its modification time), so browsers fetch the new
+ * file as soon as it changes instead of using a stale cached copy: asset('/assets/css/site.css').
+ */
+function asset(string $path): string
+{
+    $file = dirname(__DIR__) . '/public' . $path;
+
+    return is_file($file) ? $path . '?v=' . filemtime($file) : $path;
+}

@@ -58,13 +58,48 @@ final class FormToken
         return hash_hmac('sha256', $form . '|' . $issued, self::key());
     }
 
+    /**
+     * Signing key: APP_KEY from .env if set; otherwise a random key generated once and kept in
+     * storage/app.key (outside the web root, gitignored), so the forms work without extra setup.
+     */
     private static function key(): string
     {
-        $key = Env::require('APP_KEY');
-        if (strlen($key) < 32) {
-            throw new RuntimeException('APP_KEY must be at least 32 characters.');
+        static $key = null;
+        if ($key !== null) {
+            return $key;
         }
 
-        return $key;
+        $env = (string) Env::get('APP_KEY', '');
+        if ($env !== '') {
+            if (strlen($env) < 32) {
+                throw new RuntimeException('APP_KEY must be at least 32 characters.');
+            }
+            return $key = $env;
+        }
+
+        $dir  = dirname(__DIR__, 2) . '/storage';
+        $file = $dir . '/app.key';
+        $saved = is_file($file) ? trim((string) file_get_contents($file)) : '';
+        if (strlen($saved) >= 64) {
+            return $key = $saved;
+        }
+        if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
+            throw new RuntimeException('Cannot create storage/ for the form key; set APP_KEY in .env instead.');
+        }
+        // Create-only ("x"): if another request wrote the file first, use theirs.
+        $fh = @fopen($file, 'x');
+        if ($fh === false) {
+            $saved = trim((string) @file_get_contents($file));
+            if (strlen($saved) >= 64) {
+                return $key = $saved;
+            }
+            throw new RuntimeException('Cannot write storage/app.key; set APP_KEY in .env instead.');
+        }
+        $new = bin2hex(random_bytes(32));
+        fwrite($fh, $new . "\n");
+        fclose($fh);
+        @chmod($file, 0600);
+
+        return $key = $new;
     }
 }

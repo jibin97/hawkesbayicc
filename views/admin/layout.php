@@ -28,6 +28,7 @@ $user ??= null;
             <?php if ($user !== null): ?>
                 <nav class="admin-nav" aria-label="Admin">
                     <a href="/admin" <?= ($active ?? 'dashboard') === 'dashboard' ? 'aria-current="page"' : '' ?>>Dashboard</a>
+                    <a href="/admin/contacts" <?= ($active ?? '') === 'contacts' ? 'aria-current="page"' : '' ?>>Contact requests</a>
                     <a href="/admin/inquiries" <?= ($active ?? '') === 'inquiries' ? 'aria-current="page"' : '' ?>>Inquiries</a>
                     <a href="/admin/images" <?= ($active ?? '') === 'images' ? 'aria-current="page"' : '' ?>>Images</a>
                     <a href="/" target="_blank" rel="noopener">View site<span class="visually-hidden"> (opens in a new tab)</span></a>

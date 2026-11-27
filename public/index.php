@@ -14,6 +14,7 @@ define('APP_ROOT', dirname(__DIR__));
 
 require APP_ROOT . '/src/bootstrap.php';
 
+use App\Content;
 use App\Forms\FormHandler;
 use App\Http\Router;
 use App\View;
@@ -49,6 +50,30 @@ foreach ($pages as $path => [$template, $title, $description]) {
 
         if ($form !== null && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $result = FormHandler::handle($form, $_POST, (string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+
+            // Pop-up form (sent by site.js): reply with the re-rendered form or the thank-you panel as JSON.
+            if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch') {
+                $html = View::partial('public/partials/form', [
+                    'form' => $form, 'action' => $path . '#' . $anchor, 'state' => $result,
+                    'site' => Content::get('site'), 'idPrefix' => 'm', 'ajax' => true,
+                ]);
+                $body = json_encode(['status' => $result['status'], 'html' => $html], JSON_THROW_ON_ERROR);
+                header('Content-Type: application/json; charset=UTF-8');
+                header('Cache-Control: no-store');
+                header('Content-Length: ' . strlen($body));
+                header('Connection: close');
+                echo $body;
+                if ($result['status'] === 'sent' && $result['after'] !== null) {
+                    if (function_exists('fastcgi_finish_request')) {
+                        fastcgi_finish_request();
+                    } else {
+                        ignore_user_abort(true);
+                        flush();
+                    }
+                    ($result['after'])();
+                }
+                return;
+            }
 
             if ($result['status'] === 'sent') {
                 // Post/Redirect/Get, then send the email alert after the visitor has their response.
@@ -88,6 +113,17 @@ foreach ($pages as $path => [$template, $title, $description]) {
     });
 }
 
+// ---------- Contact pop-up: a fresh copy of the contact form (with its own signed token), loaded by site.js ----------
+$router->add('/contact/form', ['GET'], static function (): void {
+    public_headers();
+    header('Cache-Control: no-store');
+    header('X-Robots-Tag: noindex');
+    echo View::partial('public/partials/form', [
+        'form' => 'contact', 'action' => '/contact#message', 'state' => null,
+        'site' => Content::get('site'), 'idPrefix' => 'm', 'ajax' => true,
+    ]);
+});
+
 // ---------- Permanent redirects from the old WordPress site's URLs (keeps search rankings & links) ----------
 $router->redirect('/team', '/about#team');
 $router->redirect('/enrolment', '/academy#enrol');
@@ -109,6 +145,9 @@ $router->add('/admin/logout', ['POST'],                $admin('logout.php'));
 $router->add('/admin/inquiries',      ['GET', 'HEAD'], $admin('inquiries.php'));
 $router->add('/admin/inquiry',        ['GET', 'HEAD'], $admin('inquiry.php'));
 $router->add('/admin/inquiry/status', ['POST'],        $admin('inquiry-status.php'));
+$router->add('/admin/contacts',       ['GET', 'HEAD'], $admin('contacts.php'));
+$router->add('/admin/contact',        ['GET', 'HEAD'], $admin('contact.php'));
+$router->add('/admin/contact/action', ['POST'],        $admin('contact-action.php'));
 $router->add('/admin/images',         ['GET', 'HEAD'], $admin('images.php'));
 $router->add('/admin/images/action',  ['POST'],        $admin('image-action.php'));
 

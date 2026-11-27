@@ -13,6 +13,7 @@ $c = $site['contact'];
         <p class="eyebrow">Contact</p>
         <h1 id="page-title">Get in touch</h1>
         <p class="lead">Questions about classes, tickets, bookings or collaborations? We'd love to hear from you.</p>
+        <p><a class="button" href="#message" data-contact-open><?= icon('mail', 18) ?> Send us a message</a></p>
     </div>
 </section>
 

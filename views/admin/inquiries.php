@@ -20,6 +20,7 @@ $url = static function (array $params) use ($type, $status): string {
 ?>
 <section>
     <h1>Inquiries</h1>
+    <p class="text-muted">Enrolments and band bookings. Contact form messages are in <a href="/admin/contacts">Contact requests</a>.</p>
 
     <?php if ($notice !== null): ?>
         <p class="notice" role="status"><?= e($notice) ?></p>
@@ -27,7 +28,7 @@ $url = static function (array $params) use ($type, $status): string {
 
     <nav class="admin-filters" aria-label="Filter by type">
         <a href="<?= e($url(['type' => null, 'page' => null])) ?>" <?= $type === null ? 'aria-current="page"' : '' ?>>All</a>
-        <?php foreach ($typeLabels as $key => $label): ?>
+        <?php foreach ($typeLabels as $key => $label): if ($key === 'contact') continue; ?>
             <a href="<?= e($url(['type' => $key, 'page' => null])) ?>" <?= $type === $key ? 'aria-current="page"' : '' ?>>
                 <?= e($label) ?><?php if ($newCounts[$key] > 0): ?> <span class="count"><?= (int) $newCounts[$key] ?> new</span><?php endif; ?>
             </a>

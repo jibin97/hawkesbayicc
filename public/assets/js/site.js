@@ -77,7 +77,8 @@
         });
     }
 
-    document.querySelectorAll('form[data-validate]').forEach(function (form) {
+    // Set up one form; also called for the pop-up form each time its HTML is (re)loaded.
+    function initForm(form) {
         var fields = form.querySelectorAll('[data-field]');
         var summary = form.querySelector('[data-error-summary]');
         var submit = form.querySelector('[data-submit]');
@@ -129,7 +130,8 @@
                 submit.dataset.label = submit.textContent;
                 submit.textContent = 'Sending…';
                 // Prevent double submits without disabling (a disabled button isn't sent with the form).
-                form.addEventListener('submit', function (e) { e.preventDefault(); });
+                // Pop-up forms are sent by the contact dialog code instead, which guards itself.
+                if (!form.hasAttribute('data-ajax')) form.addEventListener('submit', function (e) { e.preventDefault(); });
             }
         });
 
@@ -155,7 +157,8 @@
             });
             if (!summary.hidden) summary.focus();
         }
-    });
+    }
+    document.querySelectorAll('form[data-validate]').forEach(initForm);
 
     // Restore the button if the page is shown again from the back/forward cache.
     window.addEventListener('pageshow', function (event) {
@@ -284,6 +287,121 @@
                 bioOpener = summary;
                 bd.showModal(); lockScroll(bd);
                 bdBody.scrollTop = 0;
+            });
+        });
+    }
+
+    // ---------- Contact form pop-up ----------
+    // Links with [data-contact-open] go to /contact#message without JS; with JS they open the form in a dialog.
+    // The form is loaded fresh each time (new anti-spam token) and sent in the background.
+    var contactLinks = document.querySelectorAll('[data-contact-open]');
+    if (canDialog && window.fetch && window.FormData && contactLinks.length) {
+        var cd = makeDialog('contact-modal', 'Send us a message');
+        cd.setAttribute('aria-labelledby', 'contact-modal-title');
+        cd.removeAttribute('aria-label');
+        cd.insertAdjacentHTML('beforeend',
+            '<div class="contact-modal__body" tabindex="-1"><h2 id="contact-modal-title">Send us a message</h2>' +
+            '<p class="text-muted contact-modal__intro">We’ll reply by email or phone. Looking to enrol or book the band? ' +
+            'Use the <a href="/academy#enrol">enrolment</a> or <a href="/music#book">booking</a> form.</p>' +
+            '<div class="contact-modal__content" aria-live="polite"></div></div>');
+        var cdBody = cd.querySelector('.contact-modal__body');
+        var cdContent = cd.querySelector('.contact-modal__content');
+        var cdOpener = null;
+        var cdLoaded = false;
+        cd.addEventListener('close', function () { if (cdOpener) cdOpener.focus(); });
+
+        function cdFallback(message) {
+            cdContent.innerHTML = '';
+            var box = document.createElement('div');
+            box.className = 'alert alert--danger';
+            box.setAttribute('role', 'alert');
+            var p = document.createElement('p');
+            p.textContent = message;
+            var a = document.createElement('a');
+            a.href = '/contact#message';
+            a.textContent = 'Open the contact page';
+            box.appendChild(p);
+            box.appendChild(a);
+            cdContent.appendChild(box);
+            cdLoaded = false;
+        }
+
+        function cdShow(html) {
+            cdContent.innerHTML = html;
+            var form = cdContent.querySelector('form[data-ajax]');
+            if (form) {
+                initForm(form);
+                bindAjax(form);
+                var problem = form.querySelector('.form__alert, [data-error-summary]:not([hidden])');
+                if (problem) { if (!problem.hasAttribute('tabindex')) problem.setAttribute('tabindex', '-1'); problem.focus(); }
+            } else {
+                var done = cdContent.querySelector('[data-form-success]');
+                if (done) {
+                    done.focus();
+                    cdLoaded = false; // next time, start with a fresh form
+                }
+            }
+        }
+
+        function bindAjax(form) {
+            var sending = false;
+            form.addEventListener('submit', function (event) {
+                if (event.defaultPrevented || sending) { event.preventDefault(); return; }
+                event.preventDefault();
+                sending = true;
+                var url = form.getAttribute('action').split('#')[0];
+                fetch(url, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    headers: { 'X-Requested-With': 'fetch', 'Accept': 'application/json' },
+                    credentials: 'same-origin'
+                }).then(function (r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                }).then(function (data) {
+                    cdShow(data.html);
+                    cdBody.scrollTop = 0;
+                }).catch(function () {
+                    sending = false;
+                    var btn = form.querySelector('[data-submit]');
+                    if (btn) { btn.removeAttribute('aria-busy'); if (btn.dataset.label) btn.textContent = btn.dataset.label; }
+                    var alert = form.querySelector('.form__net-error');
+                    if (!alert) {
+                        alert = document.createElement('div');
+                        alert.className = 'alert alert--danger form__net-error';
+                        alert.setAttribute('role', 'alert');
+                        alert.setAttribute('tabindex', '-1');
+                        form.insertBefore(alert, form.firstChild);
+                    }
+                    alert.textContent = 'Your message could not be sent. Please check your connection and try again, or call us.';
+                    alert.focus();
+                });
+            });
+        }
+
+        function cdLoad() {
+            cdContent.innerHTML = '<p class="text-muted contact-modal__loading">Loading the form…</p>';
+            fetch('/contact/form', { headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin' })
+                .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+                .then(function (html) {
+                    cdLoaded = true;
+                    cdShow(html);
+                    var first = cdContent.querySelector('input:not([type="hidden"]):not([tabindex="-1"]), select, textarea');
+                    if (first && window.matchMedia('(pointer: fine)').matches) first.focus(); // no surprise keyboard on phones
+                })
+                .catch(function () { cdFallback('The form could not be loaded.'); });
+        }
+
+        contactLinks.forEach(function (link) {
+            link.setAttribute('aria-haspopup', 'dialog');
+            link.addEventListener('click', function (event) {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; // new tab etc.
+                event.preventDefault();
+                cdOpener = link;
+                cd.showModal(); lockScroll(cd);
+                cdBody.scrollTop = 0;
+                if (!cdLoaded) cdLoad();
+                else cdBody.focus();
             });
         });
     }

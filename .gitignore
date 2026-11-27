@@ -15,3 +15,6 @@ CLAUDE.local.md
 # Admin-uploaded photos (generated; restore from backup or re-run bin/seed-images.php)
 /public/uploads/*
 !/public/uploads/.htaccess
+
+# Generated secrets (form-signing key when APP_KEY is not set)
+/storage/

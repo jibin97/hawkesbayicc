@@ -7,6 +7,8 @@
  * @var string     $action Page path + #anchor to post back to
  * @var array|null $state  From FormHandler / route: status, values, errors, message
  * @var array      $site
+ * @var string     $idPrefix Optional id prefix (the pop-up copy uses its own so ids never clash)
+ * @var bool       $ajax     Optional: pop-up form, sent in the background by site.js
  */
 use App\Forms\FormToken;
 use App\Forms\Schema;
@@ -17,7 +19,8 @@ $schema = Schema::get($form);
 $state ??= null;
 $values = $state['values'] ?? [];
 $errors = $state['errors'] ?? [];
-$prefix = 'f-' . $form . '-';
+$prefix = ($idPrefix ?? 'f') . '-' . $form . '-';
+$ajax ??= false;
 
 if (($state['status'] ?? null) === 'sent'): ?>
     <div class="card form-success" role="status" tabindex="-1" data-form-success>
@@ -62,7 +65,7 @@ $labelText = static function (array $f): string {
     return $label;
 };
 ?>
-<form class="card form" method="post" action="<?= e($action) ?>" data-validate>
+<form class="card form" method="post" action="<?= e($action) ?>" data-validate<?= $ajax ? ' data-ajax' : '' ?>>
     <?php if (!empty($state['message'])): ?>
         <div class="alert alert--danger form__alert" role="alert"><p><?= e($state['message']) ?></p></div>
     <?php endif; ?>

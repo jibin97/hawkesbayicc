@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Forms;
 
 use App\Config\Env;
+use App\Contact\ContactRepository;
 use App\Inquiries\InquiryRepository;
 use App\Mail\SmtpMailer;
 use PDOException;
@@ -64,13 +65,24 @@ final class FormHandler
         $map    = $schema['map'];
         $ipHash = FormToken::hashIp($ip);
         try {
-            if (InquiryRepository::countRecentFromIp($ipHash, self::RATE_WINDOW_MIN) >= self::RATE_LIMIT) {
+            $recent = $form === 'contact'
+                ? ContactRepository::countRecentFromIp($ipHash, self::RATE_WINDOW_MIN)
+                : InquiryRepository::countRecentFromIp($ipHash, self::RATE_WINDOW_MIN);
+            if ($recent >= self::RATE_LIMIT) {
                 $state['status']  = 'error';
                 $state['message'] = "We've received several messages from you recently. Please call us on 021 1642979 instead.";
                 return $state;
             }
 
-            $id = InquiryRepository::create([
+            // Contact form messages have their own table; enrolments and bookings go to `inquiries`.
+            $id = $form === 'contact' ? ContactRepository::create([
+                'name'    => (string) $values['name'],
+                'email'   => (string) $values['email'],
+                'phone'   => (string) ($values['phone'] ?? ''),
+                'topic'   => (string) $values['topic'],
+                'message' => (string) $values['message'],
+                'ip_hash' => $ipHash,
+            ]) : InquiryRepository::create([
                 'type'    => $form,
                 'name'    => (string) $values[$map['name']],
                 'email'   => (string) $values[$map['email']],
@@ -101,10 +113,13 @@ final class FormHandler
      */
     public static function notify(int $id, string $form, array $schema, array $fields, array $values): void
     {
+        $record = static function (?string $error) use ($id, $form): void {
+            $form === 'contact' ? ContactRepository::recordAlert($id, $error) : InquiryRepository::recordEmail($id, $error);
+        };
         try {
             $mailer = SmtpMailer::fromEnv();
             if ($mailer === null) {
-                InquiryRepository::recordEmail($id, 'Mail not configured (MAIL_HOST empty).');
+                $record('Mail not configured (MAIL_HOST empty).');
                 return;
             }
 
@@ -126,15 +141,15 @@ final class FormHandler
             $appUrl = rtrim((string) Env::get('APP_URL', ''), '/');
             if ($appUrl !== '') {
                 $lines[] = '';
-                $lines[] = 'View in admin: ' . $appUrl . '/admin/inquiry?id=' . $id;
+                $lines[] = 'View in admin: ' . $appUrl . ($form === 'contact' ? '/admin/contact?id=' : '/admin/inquiry?id=') . $id;
             }
 
             $mailer->send($recipients, $subject, implode("\n", $lines), (string) $values[$schema['map']['email']]);
-            InquiryRepository::recordEmail($id, null);
+            $record(null);
         } catch (Throwable $e) {
             error_log("Form {$form} #{$id}: email alert failed: " . $e->getMessage());
             try {
-                InquiryRepository::recordEmail($id, $e->getMessage());
+                $record($e->getMessage());
             } catch (Throwable) {
                 // Already logged; the inquiry itself is saved.
             }

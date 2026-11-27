@@ -28,7 +28,7 @@ The website forms also need these keys in `.env` (add any that `.env.example` do
 
 | Key | Required | What it is |
 |---|---|---|
-| `APP_KEY` | **yes** | Secret (≥32 chars) that signs form tokens. Generate: `php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'` |
+| `APP_KEY` | no | Secret (≥32 chars) that signs the forms' anti-spam tokens. If unset, one is generated on first use and kept in `storage/app.key`. To set your own: `php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'` |
 | `APP_URL` | no | Public site URL, e.g. `https://hawkesbayicc.nz`; used for the admin link in alert emails |
 | `MAIL_HOST` | no | SMTP server. **Leave empty to disable email alerts**: submissions are still saved and shown in the admin inbox |
 | `MAIL_PORT` | no | `587` (STARTTLS, default) or `465` (SSL) |
@@ -38,7 +38,8 @@ The website forms also need these keys in `.env` (add any that `.env.example` do
 | `MAIL_FROM_NAME` | no | Sender name, e.g. `HBICC Website` |
 | `MAIL_NOTIFY_TO` | if mail on | Who receives alerts; comma-separated, e.g. `info@hawkesbayicc.nz` |
 
-Without `APP_KEY` the forms show a "call or email us" panel instead of the form.
+The web server's PHP user must be able to create `storage/` in the project root (outside `public/`, not in git) unless
+`APP_KEY` is set. **Changing or deleting the key** only means forms that were open in a browser must be re-sent.
 
 ## 4. Create the database and its user
 Connect as a MySQL administrator (always over TCP, `-h 127.0.0.1`):
@@ -66,8 +67,9 @@ Migrations live in `database/migrations/` and must run in filename order:
 | 1 | `001_create_users.sql` | `users` (admin accounts) |
 | 2 | `002_create_images.sql` | `images` (uploaded image paths) — needs `users` |
 | 3 | `003_create_contents.sql` | `contents` (site content) — needs `images`, `users` |
-| 4 | `004_create_inquiries.sql` | `inquiries` (enrolment, band booking and contact form submissions) |
+| 4 | `004_create_inquiries.sql` | `inquiries` (enrolment and band booking form submissions) |
 | 5 | `005_extend_images.sql` | adds site placement (section, order, display) to `images` |
+| 6 | `006_create_contact_requests.sql` | `contact_requests` (contact form messages: status, admin note) |
 
 Run them with the migration runner. It applies each file once, in order, and records it in a `schema_migrations`
 table, so it is safe to run again at any time (e.g. after pulling new code):
@@ -75,7 +77,7 @@ table, so it is safe to run again at any time (e.g. after pulling new code):
 php bin/migrate.php            # apply pending migrations
 php bin/migrate.php --status   # list applied / pending
 ```
-Expected tables afterwards: `contents`, `images`, `inquiries`, `schema_migrations`, `users`.
+Expected tables afterwards: `contact_requests`, `contents`, `images`, `inquiries`, `schema_migrations`, `users`.
 
 Never edit a migration that has already been applied — add a new numbered file instead.
 (`005` alters a table, so it must not be piped into `mysql` a second time; the runner prevents that.)
@@ -109,7 +111,8 @@ php -S localhost:8000 -t public
 ```
 - Site: http://localhost:8000
 - Admin: http://localhost:8000/admin
-- Form submissions: http://localhost:8000/admin/inquiries
+- Contact form messages: http://localhost:8000/admin/contacts
+- Enrolments and band bookings: http://localhost:8000/admin/inquiries
 - Photos: http://localhost:8000/admin/images
 
 ### Photo uploads: PHP limits

@@ -32,6 +32,7 @@ $contact = $site['contact'];
                 <li><a href="mailto:<?= e($contact['email']) ?>"><?= icon('mail', 18) ?> <?= e($contact['email']) ?></a></li>
                 <li><?= icon('pin', 18) ?> <span><?= e($contact['location']) ?></span></li>
             </ul>
+            <p><a class="button button--outline site-footer__message" href="/contact#message" data-contact-open><?= icon('mail', 18) ?> Send us a message</a></p>
             <ul class="social-links" aria-label="Social media">
                 <?php foreach ($site['social'] as $social): ?>
                     <li>

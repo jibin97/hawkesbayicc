@@ -8,6 +8,7 @@
  * @var array       $site        content/site.php
  * @var string      $content     Rendered (already escaped) page HTML
  */
+use App\Config\Env;
 use App\Seo;
 use App\View;
 
@@ -15,6 +16,11 @@ $is404     = $path === '' && $title === 'Page not found';
 $fullTitle = $title !== null
     ? $title . ' · ' . $site['short_name']
     : $site['name'] . ' · Indian Classical Dance, Theatre & Music in Hawke\'s Bay';
+
+// Home page splash (partials/splash.php): SPLASH_ENABLED turns it off; it replays only after
+// SPLASH_REPLAY_MINUTES (default 2; 0 = every load) since this browser last saw it.
+$splash        = $path === '/' && Env::bool('SPLASH_ENABLED', true);
+$splashMinutes = max(0, min(1440, (int) (Env::get('SPLASH_REPLAY_MINUTES', '2') ?? '2')));
 ?>
 <!doctype html>
 <html lang="en-NZ" class="no-js">
@@ -48,6 +54,19 @@ $fullTitle = $title !== null
         <meta name="robots" content="noindex">
     <?php endif; ?>
     <script>document.documentElement.classList.replace('no-js', 'js');</script>
+    <?php if ($splash): ?>
+        <script>
+            // Decide before first paint, so there is never a flash of the splash when it shouldn't show.
+            (function (h, wait) {
+                try {
+                    var key = 'hbicc-splash', now = Date.now(), last = Number(localStorage.getItem(key)) || 0;
+                    if (matchMedia('(prefers-reduced-motion: reduce)').matches || (wait > 0 && last <= now && now - last < wait)) return;
+                    localStorage.setItem(key, String(now));
+                    h.classList.add('splash-on');
+                } catch (e) { /* storage blocked: skip the splash */ }
+            })(document.documentElement, <?= $splashMinutes * 60000 ?>);
+        </script>
+    <?php endif; ?>
     <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/cormorant-garamond-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?= e(asset('/assets/css/theme.css')) ?>">
@@ -55,6 +74,9 @@ $fullTitle = $title !== null
     <script src="<?= e(asset('/assets/js/site.js')) ?>" defer></script>
 </head>
 <body class="public">
+    <?php if ($splash): ?>
+        <?= View::partial('public/partials/splash', ['site' => $site]) ?>
+    <?php endif; ?>
     <a class="skip-link" href="#main">Skip to content</a>
 
     <?= View::partial('public/partials/header', ['site' => $site, 'path' => $path]) ?>

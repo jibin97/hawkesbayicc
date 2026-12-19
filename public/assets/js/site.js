@@ -2,6 +2,7 @@
  * Progressive enhancement only: every feature here has a no-JS fallback.
  * - Mobile menu (<details>): close on Escape, outside click, or link tap.
  * - Scroll reveal: fade-in for .reveal elements (skipped when reduced motion is preferred).
+ * - Home splash: tap / key to skip, removed once it has faded (it also ends by itself, in CSS).
  */
 (function () {
     'use strict';
@@ -426,4 +427,34 @@
     }, { rootMargin: '0px 0px -10% 0px', threshold: 0.1 });
 
     reveals.forEach(function (el) { observer.observe(el); });
+})();
+
+// ---------- Home splash ----------
+// Whether it shows, and its timing, are decided in the head (layout.php) and CSS; this only adds skipping and
+// takes the overlay out of the page once it has faded.
+(function () {
+    'use strict';
+
+    var splash = document.querySelector('[data-splash]');
+    if (!splash || !document.documentElement.classList.contains('splash-on')) return;
+
+    function remove() {
+        if (!splash.parentNode) return;
+        splash.parentNode.removeChild(splash);
+        document.documentElement.classList.remove('splash-on');
+        document.removeEventListener('keydown', skip);
+    }
+
+    function skip() {
+        if (splash.classList.contains('is-skipped')) return;
+        splash.classList.add('is-skipped');
+        setTimeout(remove, 350);
+    }
+
+    splash.addEventListener('animationend', function (event) {
+        if (event.target === splash) remove();   // the overlay's own fade-out, not the line or text inside it
+    });
+    splash.addEventListener('click', skip);
+    document.addEventListener('keydown', skip);
+    setTimeout(remove, 3500);                     // in case animation events never fire
 })();

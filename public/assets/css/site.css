@@ -1021,3 +1021,66 @@ input[type="file"]::file-selector-button:hover { border-color: var(--color-secon
 .setup-admin { margin-top: var(--space-4); max-width: var(--container-narrow); }
 .setup-admin button { margin-top: var(--space-5); }
 @media (max-width: 29.99em) { .setup-admin button { width: 100%; } }
+
+/* ==========================================================================
+   Home page splash (views/public/partials/splash.php)
+   Shown only when <html> has .splash-on (set in the head by layout.php). The whole timeline is CSS, so it ends
+   by itself even without site.js: line draws 0.2–1.8s, text 1.5–2.1s, overlay fades 2.4–2.9s.
+   Below the skip link (z 100) so keyboard users can still reach it.
+   ========================================================================== */
+.splash { display: none; }
+.splash-on .splash {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: grid;
+    place-items: center;
+    padding: var(--gutter);
+    background:
+        radial-gradient(ellipse at 50% 58%, rgb(212 163 89 / 0.10), transparent 60%),
+        var(--color-bg);
+    cursor: pointer;
+    animation: splash-out 500ms ease 2.4s forwards;
+}
+.splash__inner { display: grid; justify-items: center; gap: var(--space-3); text-align: center; }
+.splash__art { display: block; width: min(80vw, 24rem); height: auto; overflow: visible; }
+.splash__line {
+    fill: none;
+    stroke: var(--color-secondary);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    filter: drop-shadow(0 0 6px rgb(212 163 89 / 0.35));
+    animation: splash-draw 1.6s cubic-bezier(0.65, 0, 0.35, 1) 0.2s forwards;
+}
+.splash__eyebrow, .splash__name { margin: 0; opacity: 0; animation: splash-rise 600ms ease-out forwards; }
+.splash__eyebrow {
+    margin-top: var(--space-4);
+    color: var(--color-secondary);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    animation-delay: 1.5s;
+}
+.splash__name {
+    max-width: 22ch;
+    color: var(--color-heading);
+    font-family: var(--font-heading);
+    font-size: var(--text-3xl);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-tight);
+    text-wrap: balance;
+    animation-delay: 1.65s;
+}
+/* Tap / key to skip (site.js): fade out now. */
+.splash-on .splash.is-skipped { animation: splash-out 300ms ease forwards; }
+
+@keyframes splash-draw { to { stroke-dashoffset: 0; } }
+@keyframes splash-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes splash-out  { to { opacity: 0; visibility: hidden; } }
+
+/* Belt and braces: the head script already skips the splash when reduced motion is preferred. */
+@media (prefers-reduced-motion: reduce) { .splash-on .splash { display: none; } }

@@ -27,11 +27,12 @@ cp .env.example .env
 Edit `.env` and fill in the database host (`127.0.0.1`), port, database name, user and password chosen in step 4.
 Never commit `.env`.
 
-The website forms also need these keys in `.env` (add any that `.env.example` doesn't list yet):
+`.env.example` lists every key with a safe default. Besides the database settings, these are available:
 
 | Key | Required | What it is |
 |---|---|---|
 | `APP_KEY` | no | Secret (≥32 chars) that signs the forms' anti-spam tokens. If unset, one is generated on first use and kept in `storage/app.key`. To set your own: `php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'` |
+| `APP_NAME` | no | Short site name shown in the admin and emails. Empty = `Hawke's Bay ICC` |
 | `APP_URL` | no | Public site URL, e.g. `https://hawkesbayicc.nz`; used for the admin link in alert emails |
 | `MAIL_HOST` | no | SMTP server. **Leave empty to disable email alerts**: submissions are still saved and shown in the admin inbox |
 | `MAIL_PORT` | no | `587` (STARTTLS, default) or `465` (SSL) |
@@ -43,6 +44,8 @@ The website forms also need these keys in `.env` (add any that `.env.example` do
 | `CONTACT_NOTIFY_ENABLED` | no | `true` (default) / `false`: email the centre about each new contact request |
 | `CONTACT_NOTIFY_TO` | no | Who gets contact request alerts (comma-separated). Empty = `MAIL_NOTIFY_TO` |
 | `SETUP_KEY` | for `/initialize.php` | Long random secret (≥24 chars) that unlocks the web installer. Leave empty to disable it. To make one: `php -r 'echo bin2hex(random_bytes(20)), PHP_EOL;'` (or use the one the installer suggests) |
+| `SPLASH_ENABLED` | no | `true` (default) / `false`: the home page opening animation (gold rising-sun line drawing). Skipped for visitors who prefer reduced motion |
+| `SPLASH_REPLAY_MINUTES` | no | Minutes before the splash plays again in the same browser (default `2`; `0` = on every home page load) |
 | `CONTACT_ACK_ENABLED` | no | `true` / `false` (default): send a "we received your message" email to the sender. It never repeats what they typed, so the form can't be used to send someone else spam |
 
 The contact emails need the `MAIL_*` settings; with mail off, messages are still saved and shown in the admin.

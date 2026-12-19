@@ -2,6 +2,9 @@
 
 Steps to set up this project from scratch, in order. Run every command from the project root unless noted.
 
+**No SSH or command line (shared hosting)?** Follow [Shared hosting](#shared-hosting-no-ssh) below instead: the web
+installer at `/initialize.php` does steps 5, 5b and 6 from the browser.
+
 > Keep this file up to date: whenever a migration, seed or setup script is added, add it to the matching step below.
 
 ## 1. Prerequisites
@@ -39,6 +42,7 @@ The website forms also need these keys in `.env` (add any that `.env.example` do
 | `MAIL_NOTIFY_TO` | if mail on | Who receives alerts; comma-separated, e.g. `info@hawkesbayicc.nz` |
 | `CONTACT_NOTIFY_ENABLED` | no | `true` (default) / `false`: email the centre about each new contact request |
 | `CONTACT_NOTIFY_TO` | no | Who gets contact request alerts (comma-separated). Empty = `MAIL_NOTIFY_TO` |
+| `SETUP_KEY` | for `/initialize.php` | Long random secret (≥24 chars) that unlocks the web installer. Leave empty to disable it. To make one: `php -r 'echo bin2hex(random_bytes(20)), PHP_EOL;'` (or use the one the installer suggests) |
 | `CONTACT_ACK_ENABLED` | no | `true` / `false` (default): send a "we received your message" email to the sender. It never repeats what they typed, so the form can't be used to send someone else spam |
 
 The contact emails need the `MAIL_*` settings; with mail off, messages are still saved and shown in the admin.
@@ -75,6 +79,8 @@ Migrations live in `database/migrations/` and must run in filename order:
 | 4 | `004_create_inquiries.sql` | `inquiries` (enrolment and band booking form submissions) |
 | 5 | `005_extend_images.sql` | adds site placement (section, order, display) to `images` |
 | 6 | `006_create_contact_requests.sql` | `contact_requests` (contact form messages: status, admin note) |
+| 7 | `007_create_setup_steps.sql` | `setup_steps` (one-off setup steps that have finished, e.g. starter photos) |
+| 8 | `008_mark_existing_photo_seed.sql` | marks the starter photos as loaded if the database already has photos |
 
 Run them with the migration runner. It applies each file once, in order, and records it in a `schema_migrations`
 table, so it is safe to run again at any time (e.g. after pulling new code):
@@ -82,7 +88,8 @@ table, so it is safe to run again at any time (e.g. after pulling new code):
 php bin/migrate.php            # apply pending migrations
 php bin/migrate.php --status   # list applied / pending
 ```
-Expected tables afterwards: `contact_requests`, `contents`, `images`, `inquiries`, `schema_migrations`, `users`.
+Expected tables afterwards: `contact_requests`, `contents`, `images`, `inquiries`, `schema_migrations`, `setup_steps`,
+`users`.
 
 Never edit a migration that has already been applied — add a new numbered file instead.
 (`005` alters a table, so it must not be piped into `mysql` a second time; the runner prevents that.)
@@ -93,7 +100,8 @@ goes). Load them into the database and `public/uploads/`:
 ```sh
 php bin/seed-images.php
 ```
-Places that already have photos are skipped, so it never overwrites what an admin has uploaded. After this, all
+Places holding photos an admin uploaded are skipped, so it never overwrites admin work; if an earlier run was cut
+off, the missing starter photos are added. When everything is in, this is recorded in `setup_steps`. After this, all
 photos are managed in the admin at `/admin/images`.
 
 `public/uploads/` is not in git: **back it up together with the database.**
@@ -137,6 +145,42 @@ On Apache, `public/uploads/.htaccess` stops scripts running in the uploads folde
 ```nginx
 location ^~ /uploads/ { location ~* \.(php|phtml|phar)$ { deny all; } }
 ```
+
+## Shared hosting (no SSH)
+For hosts with only a control panel (cPanel or similar) and a file manager / FTP. The page `/initialize.php` checks
+every step, shows what is done, and runs only what is still to do, so it is safe to reload or run again.
+
+1. **PHP version**: in the panel (cPanel → *MultiPHP Manager*) choose PHP 8.0 or newer for the domain.
+2. **Database**: in the panel (cPanel → *MySQL Databases*) create a database and a user, and add the user to the
+   database with *All privileges*. cPanel prefixes both names with your account name (e.g. `acct_hbicc`): use the
+   full names below.
+3. **Upload the code** (everything except `.git`, `.env`, `storage/` and `public/uploads/*`) so that the domain's
+   web root is the `public/` folder. If the panel lets you, point the domain's *Document Root* at
+   `…/hawkesbayicc/public`. The rest of the project must sit outside the web root.
+4. **Create `.env`** in the project folder (next to `public/`, not inside it): copy `.env.example`, then fill in
+   `DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` from step 2, `APP_URL`, any `MAIL_*`
+   settings (see step 3 above for all keys), and a `SETUP_KEY`. If you don't have one yet, open
+   `https://your-site/initialize.php`: until a key is set, the page only shows setup instructions and a freshly
+   made random key you can paste in.
+5. **PHP limits** (optional, for photo uploads): cPanel → *MultiPHP INI Editor*: `upload_max_filesize = 10M`,
+   `post_max_size = 64M`, `memory_limit = 512M`. The installer warns if they're lower.
+6. **Open `https://your-site/initialize.php`**, enter the `SETUP_KEY`, and press **Run setup**. It:
+   - checks the PHP version, extensions and limits, the `.env` settings and the database connection;
+   - creates `public/uploads/` and the form key in `storage/` (if `APP_KEY` isn't set);
+   - applies pending migrations (the same `schema_migrations` record as `php bin/migrate.php`);
+   - loads the starter photos in batches of about 20 seconds so the host doesn't stop the script; the page moves
+     on to the next batch by itself (press *Continue* if it stops);
+   - then shows a form to create the first admin account (only while there is none).
+7. **Lock it**: when the page says *Setup is complete*, delete `public/initialize.php` or empty `SETUP_KEY` in
+   `.env`. While both exist, anyone with the key can open the page (it can't create more admins, but it can run
+   migrations). To apply database changes from a later version of the site, upload the new code, put the file and
+   key back, and press *Run setup* again.
+
+If the connection fails with *access denied* although the password is right: the site connects over TCP
+(`127.0.0.1`), and some hosts only allow the database user from `localhost`. In cPanel → *Remote MySQL*, add
+`127.0.0.1` as an allowed host, or ask the host to allow the user from `127.0.0.1`.
+
+`.env`, `storage/` and `public/uploads/` hold the site's secrets and photos: back them up with the database.
 
 ## Starting over (wipe and reinstall)
 **This permanently deletes all data in the database**, including users, content and the photo list.

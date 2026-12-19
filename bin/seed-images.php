@@ -2,8 +2,8 @@
 
 /**
  * Loads the starter photos (database/seed-images/) into the `images` table and public/uploads/.
- * Run once after the migrations. Placements that already have photos are skipped, so it is safe to re-run
- * and never overwrites what an admin has uploaded.
+ * Run once after the migrations. Places that already have photos an admin uploaded are skipped, so it is safe to
+ * re-run and never overwrites admin work. (Shared hosting: public/initialize.php does the same.)
  *
  *   php bin/seed-images.php
  */
@@ -16,55 +16,24 @@ if (PHP_SAPI !== 'cli') {
 
 require dirname(__DIR__) . '/src/bootstrap.php';
 
-use App\Media\ImageRepository;
-use App\Media\ImageStore;
-use App\Media\Sections;
-use App\Media\UploadException;
-
-$dir      = dirname(__DIR__) . '/database/seed-images';
-$manifest = require $dir . '/manifest.php';
+use App\Media\StarterPhotos;
 
 try {
-    $existing = ImageRepository::counts();
+    $result = StarterPhotos::run();
 } catch (PDOException $e) {
     fwrite(STDERR, "Database error: {$e->getMessage()}\nRun `php bin/migrate.php` first.\n");
     exit(1);
+} catch (RuntimeException $e) {
+    fwrite(STDERR, $e->getMessage() . "\n");
+    exit(1);
 }
 
-$added = $skipped = $failed = 0;
-$skipPlacement = [];
-foreach ($manifest as $entry) {
-    $placement = $entry['section'] . ($entry['item'] !== null ? ':' . $entry['item'] : '');
-    if (!Sections::isValid($entry['section'], $entry['item'])) {
-        fwrite(STDERR, "Skipping {$entry['file']}: {$placement} is not a valid section/item.\n");
-        $failed++;
-        continue;
-    }
-    // Leave placements alone if they already had photos before this run.
-    if (($existing[$placement] ?? 0) > 0) {
-        $skipPlacement[$placement] = true;
-        $skipped++;
-        continue;
-    }
-    try {
-        $files = ImageStore::fromPath($dir . '/' . $entry['file'], $entry['section'], $entry['file']);
-        ImageRepository::create($files + [
-            'section'     => $entry['section'],
-            'item_key'    => $entry['item'],
-            'alt_text'    => $entry['alt'],
-            'fit'         => $entry['fit'],
-            'uploaded_by' => null,
-        ]);
-        $added++;
-    } catch (UploadException | PDOException $e) {
-        fwrite(STDERR, "Failed {$entry['file']}: {$e->getMessage()}\n");
-        $failed++;
-    }
+foreach ($result['errors'] as $error) {
+    fwrite(STDERR, "Failed {$error}\n");
 }
-
-echo "Added {$added} photo(s).";
-if ($skipped > 0) {
-    echo " Skipped {$skipped} in " . count($skipPlacement) . ' place(s) that already have photos.';
+echo "Added {$result['added']} photo(s).";
+if ($result['skipped_places'] > 0) {
+    echo " Skipped {$result['skipped_places']} place(s) that already have admin photos.";
 }
 echo "\n";
-exit($failed > 0 ? 1 : 0);
+exit($result['errors'] === [] ? 0 : 1);

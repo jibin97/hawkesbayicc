@@ -24,4 +24,19 @@
             button.textContent = 'Uploading…';
         });
     });
+
+    // Setup page: long-running steps show they're working and can't be double-submitted.
+    document.querySelectorAll('form[data-busy-text], form[data-autocontinue]').forEach(function (form) {
+        form.addEventListener('submit', function () {
+            var button = form.querySelector('button[type="submit"]');
+            if (!button) return;
+            setTimeout(function () { button.disabled = true; }, 0);
+            button.setAttribute('aria-busy', 'true');
+            button.textContent = form.getAttribute('data-busy-text') || 'Working…';
+        });
+    });
+
+    // Setup page: photos load in batches; send the next batch automatically (the button is the no-JS fallback).
+    var next = document.querySelector('form[data-autocontinue] button[type="submit"]');
+    if (next) setTimeout(function () { next.click(); }, 600);
 })();

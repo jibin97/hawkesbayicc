@@ -20,8 +20,7 @@ if (PHP_SAPI !== 'cli') {
 
 require dirname(__DIR__) . '/src/bootstrap.php';
 
-const MIN_PASSWORD_LENGTH = 12;
-const MAX_PASSWORD_BYTES  = 72; // bcrypt (PASSWORD_DEFAULT) ignores bytes beyond 72
+use App\Auth\AdminAccount;
 
 function fail(string $message): void
 {
@@ -68,22 +67,22 @@ function promptHidden(string $label): string
 
 function validateEmail(string $email): string
 {
-    $email = strtolower(trim($email));
-    if (strlen($email) > 191 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+    $valid = AdminAccount::email($email);
+    if ($valid === null) {
         fail('Please provide a valid email address (max 191 characters).');
     }
 
-    return $email;
+    return $valid;
 }
 
 function validateName(string $name): string
 {
-    $name = trim($name);
-    if (preg_match('/^.{1,100}$/u', $name) !== 1 || preg_match('/\p{Cc}/u', $name) === 1) {
+    $valid = AdminAccount::name($name);
+    if ($valid === null) {
         fail('Name must be 1-100 characters with no control characters.');
     }
 
-    return $name;
+    return $valid;
 }
 
 $options = getopt('h', ['email:', 'name:', 'help']);
@@ -101,49 +100,28 @@ if (is_array($emailArg) || is_array($nameArg)) {
 $email = validateEmail($emailArg ?? prompt('Email: '));
 $name  = validateName($nameArg ?? prompt('Name: '));
 
-$password = promptHidden('Password (min ' . MIN_PASSWORD_LENGTH . ' characters): ');
-if (strlen($password) < MIN_PASSWORD_LENGTH) {
-    fail('Password must be at least ' . MIN_PASSWORD_LENGTH . ' characters.');
-}
-if (strlen($password) > MAX_PASSWORD_BYTES) {
-    fail('Password must be at most ' . MAX_PASSWORD_BYTES . ' bytes.');
+$password = promptHidden('Password (min ' . AdminAccount::MIN_PASSWORD_LENGTH . ' characters): ');
+$problem  = AdminAccount::passwordProblem($password);
+if ($problem !== null) {
+    fail($problem);
 }
 if (!hash_equals($password, promptHidden('Confirm password: '))) {
     fail('Passwords do not match.');
 }
 
-$hash = password_hash($password, PASSWORD_DEFAULT);
-unset($password);
-
 try {
-    $pdo  = App\Database\Connection::fromEnv();
-    $stmt = $pdo->prepare(
-        'INSERT INTO users (email, password_hash, name, role, is_active)
-         VALUES (:email, :password_hash, :name, :role, 1)'
-    );
-    $stmt->execute([
-        'email'         => $email,
-        'password_hash' => $hash,
-        'name'          => $name,
-        'role'          => 'admin',
-    ]);
+    $id = AdminAccount::create($email, $name, $password);
+} catch (PDOException $e) {
+    // Caught before RuntimeException (its parent). Never print the raw message: it can include the DB user and host.
+    if (($e->errorInfo[1] ?? null) === 1062) {
+        fail("A user with email {$email} already exists.");
+    }
+    fail('Database error (' . AdminAccount::dbErrorHint($e) . ').');
 } catch (RuntimeException $e) {
     // Missing configuration (from Env::require); message names the key only.
     fail($e->getMessage() . ' (check .env)');
-} catch (PDOException $e) {
-    // Never print the raw message: it can include the DB user and host.
-    $driverCode = $e->errorInfo[1] ?? null;
-    if ($driverCode === 1062) {
-        fail("A user with email {$email} already exists.");
-    }
-    $hint = match ($driverCode ?? (int) $e->getCode()) {
-        1045    => 'access denied: check DB_USERNAME / DB_PASSWORD in .env',
-        1049    => 'unknown database: check DB_NAME in .env',
-        1146    => 'users table missing: run the migrations first (see INSTALL.md)',
-        2002    => 'cannot reach MySQL: is it running on DB_HOST / DB_PORT?',
-        default => 'error code ' . ($driverCode ?? $e->getCode()),
-    };
-    fail("Database error ({$hint}).");
+} finally {
+    unset($password);
 }
 
-fwrite(STDOUT, "Created admin user #{$pdo->lastInsertId()} ({$email}).\n");
+fwrite(STDOUT, "Created admin user #{$id} ({$email}).\n");

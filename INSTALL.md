@@ -154,11 +154,16 @@ every step, shows what is done, and runs only what is still to do, so it is safe
 2. **Database**: in the panel (cPanel → *MySQL Databases*) create a database and a user, and add the user to the
    database with *All privileges*. cPanel prefixes both names with your account name (e.g. `acct_hbicc`): use the
    full names below.
-3. **Upload the code** (everything except `.git`, `.env`, `storage/` and `public/uploads/*`) so that the domain's
-   web root is the `public/` folder. If the panel lets you, point the domain's *Document Root* at
-   `…/hawkesbayicc/public`. The rest of the project must sit outside the web root.
+3. **Upload the code**: everything except `.git`, `.env`, `storage/` and `public/uploads/*`, **including the
+   hidden `.htaccess` files** (turn on "show hidden files" in the file manager / FTP client). Then either:
+   - **best:** point the domain's *Document Root* at the `public/` folder (cPanel → *Domains*), so the rest of the
+     project is outside the web root; or
+   - **if the web root can't be changed** (the project sits directly in `public_html`): the project's root
+     `.htaccess` sends every request into `public/`, so `/`, `/initialize.php`, `/assets/…` and `/uploads/…` work and
+     `.env`, `src/`, `storage/` etc. are never served. It needs Apache (or LiteSpeed) with `mod_rewrite`; without
+     it the whole site answers *403 Forbidden* rather than exposing files. On nginx, set the root to `public/`.
 4. **Create `.env`** in the project folder (next to `public/`, not inside it): copy `.env.example`, then fill in
-   `DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` from step 2, `APP_URL`, any `MAIL_*`
+   `DB_HOST`, `DB_PORT=3306`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` from step 2, `APP_URL`, any `MAIL_*`
    settings (see step 3 above for all keys), and a `SETUP_KEY`. If you don't have one yet, open
    `https://your-site/initialize.php`: until a key is set, the page only shows setup instructions and a freshly
    made random key you can paste in.
@@ -175,6 +180,9 @@ every step, shows what is done, and runs only what is still to do, so it is safe
    `.env`. While both exist, anyone with the key can open the page (it can't create more admins, but it can run
    migrations). To apply database changes from a later version of the site, upload the new code, put the file and
    key back, and press *Run setup* again.
+
+`DB_HOST` is whatever the panel's MySQL page shows as the *MySQL host*: on cPanel usually `localhost` (use
+`127.0.0.1`); on hosts with a separate database server, such as InfinityFree, a name like `sqlNNN.infinityfree.com`.
 
 If the connection fails with *access denied* although the password is right: the site connects over TCP
 (`127.0.0.1`), and some hosts only allow the database user from `localhost`. In cPanel → *Remote MySQL*, add

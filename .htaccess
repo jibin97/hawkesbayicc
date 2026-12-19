@@ -1,0 +1,35 @@
+# For hosts where the domain's web root is this project folder (e.g. the project uploaded into htdocs/ or
+# public_html/) and can't be pointed at public/. Every request is served from public/, so .env, src/, database/,
+# storage/ etc. are never reachable from the web:
+#   /                     → public/index.php (front controller)
+#   /initialize.php       → public/initialize.php (web installer)
+#   /assets/…, /uploads/… → the real files in public/
+#   anything else         → public/index.php, via public/.htaccess
+# If the domain already points at public/, this file is never read.
+#
+# Uses only mod_rewrite: free and shared hosts often reject "Options" and "Require" in .htaccess with a
+# 500 error, so access is blocked with rewrite rules ([F] = 403 Forbidden) instead.
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # SSL certificate checks (Let's Encrypt) read files from .well-known/acme-challenge/: serve them as they are.
+    RewriteRule ^\.well-known/acme-challenge/ - [L]
+
+    # Never serve dot-files or dot-folders (.env, .git, .htaccess …), here or anywhere below.
+    RewriteRule (^|/)\. - [F]
+
+    # Requests already inside public/ (including our own rewrite below) are handled by public/.htaccess.
+    RewriteRule ^public/ - [L]
+
+    # Everything else is looked up inside public/.
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Without mod_rewrite the rules above can't protect the project files: refuse everything rather than expose them.
+# (Apache skips this block entirely when mod_rewrite is available, so hosts that disallow "Require" are fine.)
+<IfModule !mod_rewrite.c>
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+</IfModule>

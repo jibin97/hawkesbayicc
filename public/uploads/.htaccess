@@ -1,13 +1,23 @@
-# Admin-uploaded photos. Only serve images; never execute anything placed here.
-Options -Indexes -ExecCGI
+# Admin-uploaded photos. Only serve images; never run anything placed here.
+# Uses only directives that shared hosts allow in .htaccess ("Options", "Require" and "php_flag" are often
+# rejected with a 500 error), so blocking is done with rewrite rules ([F] = 403 Forbidden).
+
+# Don't treat scripts as scripts here, even if one gets in.
 RemoveHandler .php .phtml .phar .cgi .pl .py
 RemoveType .php .phtml .phar
-<IfModule mod_php.c>
-    php_flag engine off
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Refuse scripts, web pages and SVGs (which can carry scripts) outright.
+    RewriteRule \.(php\d?|phtml|phar|cgi|pl|py|sh|html?|svg)$ - [F,NC]
+
+    # Refuse dot-files and folder listings.
+    RewriteRule (^|/)\. - [F]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [F]
 </IfModule>
-<FilesMatch "(?i)\.(php\d?|phtml|phar|cgi|pl|py|sh|html?|svg)$">
-    Require all denied
-</FilesMatch>
+
 <IfModule mod_headers.c>
     Header set X-Content-Type-Options "nosniff"
 </IfModule>

@@ -1,7 +1,12 @@
-Options -Indexes
+# Front controller routing. Uses only mod_rewrite, which shared hosts allow in .htaccess ("Options" is often
+# rejected with a 500 error). Folders are never listed: a request for a folder isn't a file, so it goes to index.php.
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
+
+    # Never serve dot-files (.htaccess, .env, .DS_Store …).
+    RewriteRule (^|/)\. - [F]
+
     # Serve real files directly; send everything else to the front controller.
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]

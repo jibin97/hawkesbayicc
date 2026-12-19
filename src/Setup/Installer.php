@@ -252,7 +252,11 @@ final class Installer
     public static function run(): array
     {
         $start = microtime(true);
-        @set_time_limit(120);   // many shared hosts ignore this; the photo batches are sized for ~30 s anyway
+        // Many shared hosts ignore or disable this (on PHP 8 calling a disabled function is fatal, hence the check);
+        // the photo batches are sized to fit the host's own limit anyway.
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(120);
+        }
 
         $msgs = [];
         $fail = static function (string $text) use (&$msgs): array {
